@@ -54,6 +54,128 @@ namespace PanzioProjekt2026.Migrations
                     b.HasIndex("RoomId");
 
                     b.ToTable("Bookings");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CheckIn = new DateOnly(2023, 3, 1),
+                            CheckOut = new DateOnly(2023, 3, 5),
+                            CreatedAt = new DateTime(2023, 2, 6, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            GuestId = 1,
+                            NumberOfGuests = 2,
+                            RoomId = 1,
+                            Status = 3,
+                            TotalPrice = 100000m
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CheckIn = new DateOnly(2023, 4, 1),
+                            CheckOut = new DateOnly(2023, 4, 5),
+                            CreatedAt = new DateTime(2023, 1, 2, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            GuestId = 2,
+                            NumberOfGuests = 4,
+                            RoomId = 5,
+                            Status = 2,
+                            TotalPrice = 150000m
+                        },
+                        new
+                        {
+                            Id = 3,
+                            CheckIn = new DateOnly(2023, 5, 1),
+                            CheckOut = new DateOnly(2023, 5, 5),
+                            CreatedAt = new DateTime(2023, 2, 10, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            GuestId = 3,
+                            NumberOfGuests = 2,
+                            RoomId = 3,
+                            Status = 1,
+                            TotalPrice = 120000m
+                        },
+                        new
+                        {
+                            Id = 4,
+                            CheckIn = new DateOnly(2023, 6, 1),
+                            CheckOut = new DateOnly(2023, 6, 5),
+                            CreatedAt = new DateTime(2023, 3, 15, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            GuestId = 4,
+                            NumberOfGuests = 2,
+                            RoomId = 7,
+                            Status = 0,
+                            TotalPrice = 200000m
+                        },
+                        new
+                        {
+                            Id = 5,
+                            CheckIn = new DateOnly(2023, 7, 1),
+                            CheckOut = new DateOnly(2023, 7, 5),
+                            CreatedAt = new DateTime(2023, 4, 20, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            GuestId = 5,
+                            NumberOfGuests = 2,
+                            RoomId = 8,
+                            Status = 4,
+                            TotalPrice = 250000m
+                        },
+                        new
+                        {
+                            Id = 6,
+                            CheckIn = new DateOnly(2023, 8, 1),
+                            CheckOut = new DateOnly(2023, 8, 5),
+                            CreatedAt = new DateTime(2023, 5, 25, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            GuestId = 1,
+                            NumberOfGuests = 2,
+                            RoomId = 2,
+                            Status = 0,
+                            TotalPrice = 300000m
+                        },
+                        new
+                        {
+                            Id = 7,
+                            CheckIn = new DateOnly(2023, 9, 1),
+                            CheckOut = new DateOnly(2023, 9, 5),
+                            CreatedAt = new DateTime(2023, 6, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            GuestId = 2,
+                            NumberOfGuests = 2,
+                            RoomId = 4,
+                            Status = 1,
+                            TotalPrice = 350000m
+                        },
+                        new
+                        {
+                            Id = 8,
+                            CheckIn = new DateOnly(2023, 10, 1),
+                            CheckOut = new DateOnly(2023, 10, 5),
+                            CreatedAt = new DateTime(2023, 7, 5, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            GuestId = 3,
+                            NumberOfGuests = 2,
+                            RoomId = 6,
+                            Status = 2,
+                            TotalPrice = 400000m
+                        },
+                        new
+                        {
+                            Id = 9,
+                            CheckIn = new DateOnly(2023, 11, 1),
+                            CheckOut = new DateOnly(2023, 11, 5),
+                            CreatedAt = new DateTime(2023, 8, 10, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            GuestId = 4,
+                            NumberOfGuests = 2,
+                            RoomId = 8,
+                            Status = 3,
+                            TotalPrice = 450000m
+                        },
+                        new
+                        {
+                            Id = 10,
+                            CheckIn = new DateOnly(2023, 12, 1),
+                            CheckOut = new DateOnly(2023, 12, 5),
+                            CreatedAt = new DateTime(2023, 9, 15, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            GuestId = 5,
+                            NumberOfGuests = 2,
+                            RoomId = 1,
+                            Status = 4,
+                            TotalPrice = 500000m
+                        });
                 });
 
             modelBuilder.Entity("PanzioProjekt2026.Models.Guest", b =>
@@ -80,6 +202,48 @@ namespace PanzioProjekt2026.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Guests");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Email = "kiss.janos@example.com",
+                            Name = "Kiss János",
+                            Phone = "36302222222",
+                            RegisteredAt = new DateTime(2023, 2, 15, 0, 0, 0, 0, DateTimeKind.Unspecified)
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Email = "nagy.anna@example.com",
+                            Name = "Nagy Anna",
+                            Phone = "36303333333",
+                            RegisteredAt = new DateTime(2023, 2, 20, 0, 0, 0, 0, DateTimeKind.Unspecified)
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Email = "toth.peter@example.com",
+                            Name = "Tóth Péter",
+                            Phone = "36304444444",
+                            RegisteredAt = new DateTime(2023, 2, 14, 0, 0, 0, 0, DateTimeKind.Unspecified)
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Email = "szabo.eva@example.com",
+                            Name = "Szabó Éva",
+                            Phone = "36305555555",
+                            RegisteredAt = new DateTime(2023, 2, 7, 0, 0, 0, 0, DateTimeKind.Unspecified)
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Email = "farkas.laszlo@example.com",
+                            Name = "Farkas László",
+                            Phone = "36306666666",
+                            RegisteredAt = new DateTime(2023, 2, 21, 0, 0, 0, 0, DateTimeKind.Unspecified)
+                        });
                 });
 
             modelBuilder.Entity("PanzioProjekt2026.Models.Review", b =>
@@ -106,6 +270,56 @@ namespace PanzioProjekt2026.Migrations
                         .IsUnique();
 
                     b.ToTable("Reviews");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            BookingId = 1,
+                            Comment = "Nagyon jó szállás!",
+                            CreatedAt = new DateTime(2023, 3, 6, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Rating = 5
+                        },
+                        new
+                        {
+                            Id = 2,
+                            BookingId = 2,
+                            Comment = "Kényelmes ágy és tiszta fürdőszoba.",
+                            CreatedAt = new DateTime(2023, 3, 16, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Rating = 4
+                        },
+                        new
+                        {
+                            Id = 3,
+                            BookingId = 3,
+                            Comment = "Csodálatos kilátás az erkélyről!",
+                            CreatedAt = new DateTime(2023, 4, 8, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Rating = 5
+                        },
+                        new
+                        {
+                            Id = 4,
+                            BookingId = 4,
+                            Comment = "A szoba kicsit zajos volt.",
+                            CreatedAt = new DateTime(2023, 4, 21, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Rating = 3
+                        },
+                        new
+                        {
+                            Id = 5,
+                            BookingId = 5,
+                            Comment = "Jó ár-érték arány.",
+                            CreatedAt = new DateTime(2023, 5, 11, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Rating = 4
+                        },
+                        new
+                        {
+                            Id = 6,
+                            BookingId = 6,
+                            Comment = "Nagyon kényelmes ágy és tiszta szoba.",
+                            CreatedAt = new DateTime(2023, 5, 21, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Rating = 5
+                        });
                 });
 
             modelBuilder.Entity("PanzioProjekt2026.Models.Room", b =>
@@ -131,6 +345,72 @@ namespace PanzioProjekt2026.Migrations
                     b.HasIndex("RoomTypeId");
 
                     b.ToTable("Rooms");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Floor = 1,
+                            IsActive = true,
+                            Number = 101,
+                            RoomTypeId = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Floor = 1,
+                            IsActive = true,
+                            Number = 201,
+                            RoomTypeId = 1
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Floor = 2,
+                            IsActive = true,
+                            Number = 301,
+                            RoomTypeId = 2
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Floor = 2,
+                            IsActive = false,
+                            Number = 306,
+                            RoomTypeId = 2
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Floor = 3,
+                            IsActive = true,
+                            Number = 745,
+                            RoomTypeId = 3
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Floor = 3,
+                            IsActive = false,
+                            Number = 234,
+                            RoomTypeId = 3
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Floor = 3,
+                            IsActive = true,
+                            Number = 864,
+                            RoomTypeId = 3
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Floor = 3,
+                            IsActive = true,
+                            Number = 122,
+                            RoomTypeId = 3
+                        });
                 });
 
             modelBuilder.Entity("PanzioProjekt2026.Models.RoomType", b =>
@@ -156,6 +436,31 @@ namespace PanzioProjekt2026.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("RoomTypes");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Capacity = 2,
+                            Description = "Egy kanapé, ami kihúzható",
+                            Name = "Egyágyas",
+                            PricePerNight = 45000m
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Capacity = 4,
+                            Name = "Családi",
+                            PricePerNight = 60000m
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Capacity = 10,
+                            Description = "Teljes lakás, két erkéllyel",
+                            Name = "Apartman",
+                            PricePerNight = 150000m
+                        });
                 });
 
             modelBuilder.Entity("PanzioProjekt2026.Models.Booking", b =>
