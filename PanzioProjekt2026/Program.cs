@@ -1,5 +1,8 @@
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using PanzioProjekt2026.Data;
+using PanzioProjekt2026.Services;
+using PanzioProjekt2026.Swagger;
 
 var builder = WebApplication.CreateBuilder(args);
 
