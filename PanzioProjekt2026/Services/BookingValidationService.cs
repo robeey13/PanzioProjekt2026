@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.EntityFrameworkCore;
 using PanzioProjekt2026.Data;
 using PanzioProjekt2026.DTOs.Booking;
@@ -10,24 +11,34 @@ public interface IBookingValidationService
     string? ValidateDateRange(DateOnly? dateFrom, DateOnly? dateTo);
     string? ValidateStayDates(DateOnly checkIn, DateOnly checkOut);
     string? ValidateGuestCount(int numberOfGuests, int capacity);
-    bool IsValidStatus(BookingStatus status);
-    Task<(string? Error, Room? Room)> ValidateCreateBookingAsync(CreateBooking request);
+    string? ValidateBookingDeletion(BookingStatus status);
+    (HttpStatusCode? StatusCode, string? Error) ValidateStatusTransition(
+        BookingStatus currentStatus,
+        BookingStatus newStatus);
+    Task<(HttpStatusCode? StatusCode, string? Error, Room? Room)> ValidateCreateBookingAsync(CreateBooking request);
+    Task<(HttpStatusCode? StatusCode, string? Error, Booking? Booking)> ValidateUpdateBookingAsync(
+        int bookingId,
+        UpdateBooking request);
 }
 
 public class BookingValidationService(PanzioDbContext context) : IBookingValidationService
 {
+    #region Shared validation
+
     public string? ValidateDateRange(DateOnly? dateFrom, DateOnly? dateTo)
     {
-        if (dateFrom.HasValue && dateTo.HasValue && dateFrom > dateTo)
-        {
-            return "dateFrom must be on or before dateTo.";
-        }
-
-        return null;
+        return dateFrom.HasValue && dateTo.HasValue && dateFrom > dateTo
+            ? "dateFrom must be on or before dateTo."
+            : null;
     }
 
     public string? ValidateStayDates(DateOnly checkIn, DateOnly checkOut)
     {
+        if (checkIn == default || checkOut == default)
+        {
+            return "Check-in and check-out dates are required.";
+        }
+
         return checkOut <= checkIn
             ? "Check-out date must be after check-in date."
             : null;
@@ -35,45 +46,156 @@ public class BookingValidationService(PanzioDbContext context) : IBookingValidat
 
     public string? ValidateGuestCount(int numberOfGuests, int capacity)
     {
+        if (numberOfGuests < 1)
+        {
+            return "The number of guests must be at least one.";
+        }
+
         return numberOfGuests > capacity
             ? "The number of guests exceeds the room capacity."
             : null;
     }
 
-    public bool IsValidStatus(BookingStatus status) => Enum.IsDefined(status);
+    #endregion
 
-    public async Task<(string? Error, Room? Room)> ValidateCreateBookingAsync(CreateBooking request)
+    #region Create booking validation
+
+    public async Task<(HttpStatusCode? StatusCode, string? Error, Room? Room)> ValidateCreateBookingAsync(
+        CreateBooking request)
     {
         if (ValidateStayDates(request.CheckIn, request.CheckOut) is { } dateError)
         {
-            return (dateError, null);
+            return (HttpStatusCode.BadRequest, dateError, null);
+        }
+
+        if (request.CheckIn < DateOnly.FromDateTime(DateTime.UtcNow))
+        {
+            return (HttpStatusCode.UnprocessableEntity, "Check-in date cannot be in the past.", null);
         }
 
         var guestExists = await context.Guests.AnyAsync(g => g.Id == request.GuestId);
         if (!guestExists)
         {
-            return ("Guest not found.", null);
+            return (HttpStatusCode.NotFound, "Guest not found.", null);
+        }
+
+        var roomType = await context.RoomTypes
+            .FirstOrDefaultAsync(type => type.Id == request.RoomTypeId);
+        if (roomType == null)
+        {
+            return (HttpStatusCode.NotFound, "Room type not found.", null);
+        }
+
+        if (ValidateGuestCount(request.NumberOfGuests, roomType.Capacity) is { } guestCountError)
+        {
+            return (HttpStatusCode.UnprocessableEntity, guestCountError, null);
         }
 
         var room = await context.Rooms
             .Include(r => r.RoomType)
-            .FirstOrDefaultAsync(r => r.Id == request.RoomId);
+            .Where(r => r.RoomTypeId == request.RoomTypeId && r.IsActive)
+            .Where(r => !context.Bookings.Any(booking =>
+                booking.RoomId == r.Id &&
+                booking.Status != BookingStatus.Cancelled &&
+                request.CheckIn < booking.CheckOut &&
+                request.CheckOut > booking.CheckIn))
+            .OrderBy(r => r.Id)
+            .FirstOrDefaultAsync();
 
         if (room == null)
         {
-            return ("Room not found.", null);
+            return (HttpStatusCode.Conflict, "No available room of the requested type for this date range.", null);
         }
 
-        if (!room.IsActive)
-        {
-            return ("Room is not active.", null);
-        }
-
-        if (ValidateGuestCount(request.NumberOfGuests, room.RoomType.Capacity) is { } guestCountError)
-        {
-            return (guestCountError, null);
-        }
-
-        return (null, room);
+        return (null, null, room);
     }
+
+    #endregion
+
+    #region Update booking validation
+
+    public async Task<(HttpStatusCode? StatusCode, string? Error, Booking? Booking)> ValidateUpdateBookingAsync(
+        int bookingId,
+        UpdateBooking request)
+    {
+        var booking = await context.Bookings
+            .Include(b => b.Room)
+            .ThenInclude(r => r.RoomType)
+            .FirstOrDefaultAsync(b => b.Id == bookingId);
+
+        if (booking == null)
+        {
+            return (HttpStatusCode.NotFound, "Booking not found.", null);
+        }
+
+        if (ValidateStayDates(request.CheckIn, request.CheckOut) is { } dateError)
+        {
+            return (HttpStatusCode.BadRequest, dateError, null);
+        }
+
+        if (booking.Status is not (BookingStatus.Pending or BookingStatus.Confirmed))
+        {
+            return (HttpStatusCode.UnprocessableEntity, "Only pending or confirmed bookings can be edited.", null);
+        }
+
+        if (request.CheckIn < DateOnly.FromDateTime(DateTime.UtcNow))
+        {
+            return (HttpStatusCode.UnprocessableEntity, "Check-in date cannot be in the past.", null);
+        }
+
+        if (ValidateGuestCount(request.NumberOfGuests, booking.Room.RoomType.Capacity) is { } guestCountError)
+        {
+            return (HttpStatusCode.UnprocessableEntity, guestCountError, null);
+        }
+
+        var overlapsExistingBooking = await context.Bookings.AnyAsync(other =>
+            other.Id != bookingId &&
+            other.RoomId == booking.RoomId &&
+            other.Status != BookingStatus.Cancelled &&
+            request.CheckIn < other.CheckOut &&
+            request.CheckOut > other.CheckIn);
+        if (overlapsExistingBooking)
+        {
+            return (HttpStatusCode.Conflict, "The room is already booked for part of this date range.", null);
+        }
+
+        return (null, null, booking);
+    }
+
+    #endregion
+
+    #region Booking status and deletion validation
+
+    public string? ValidateBookingDeletion(BookingStatus status)
+    {
+        return status is BookingStatus.Pending or BookingStatus.Cancelled
+            ? null
+            : $"A booking with status '{status}' cannot be deleted. Cancel confirmed bookings instead.";
+    }
+
+    public (HttpStatusCode? StatusCode, string? Error) ValidateStatusTransition(
+        BookingStatus currentStatus,
+        BookingStatus newStatus)
+    {
+        if (!Enum.IsDefined(newStatus))
+        {
+            return (HttpStatusCode.BadRequest, "Invalid booking status.");
+        }
+
+        var transitionAllowed = currentStatus switch
+        {
+            BookingStatus.Pending => newStatus is BookingStatus.Confirmed or BookingStatus.Cancelled,
+            BookingStatus.Confirmed => newStatus is BookingStatus.CheckedIn or BookingStatus.Cancelled,
+            BookingStatus.CheckedIn => newStatus == BookingStatus.CheckedOut,
+            BookingStatus.CheckedOut or BookingStatus.Cancelled => false,
+            _ => false
+        };
+
+        return transitionAllowed
+            ? (null, null)
+            : (HttpStatusCode.UnprocessableEntity,
+                $"A booking cannot transition from '{currentStatus}' to '{newStatus}'.");
+    }
+
+    #endregion
 }

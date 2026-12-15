@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.Sqlite;
 using PanzioProjekt2026.DTOs.Booking;
 using PanzioProjekt2026.Models;
 using PanzioProjekt2026.Services;
@@ -53,8 +54,17 @@ namespace PanzioProjekt2026.Data
                 return BadRequest(paginationError);
             }
 
+            if (sortBy.HasValue && !Enum.IsDefined(sortBy.Value))
+            {
+                return BadRequest("Invalid sortBy value.");
+            }
+
             var offset = ((long)page - 1) * pageSize;
-            var bookings = _context.Bookings.AsQueryable();
+            var bookings = _context.Bookings
+                .Include(b => b.Guest)
+                .Include(b => b.Room)
+                .ThenInclude(r => r.RoomType)
+                .AsQueryable();
 
             if (bookingStatus.HasValue)
             {
@@ -123,7 +133,11 @@ namespace PanzioProjekt2026.Data
         [HttpGet("{id}")]
         public async Task<ActionResult<Booking>> GetBooking(int id)
         {
-            var booking = await _context.Bookings.FindAsync(id);
+            var booking = await _context.Bookings
+                .Include(b => b.Guest)
+                .Include(b => b.Room)
+                .ThenInclude(r => r.RoomType)
+                .FirstOrDefaultAsync(b => b.Id == id);
 
             if (booking == null)
             {
@@ -137,28 +151,16 @@ namespace PanzioProjekt2026.Data
         [HttpPut("{id}")]
         public async Task<IActionResult> PutBooking(int id, UpdateBooking request)
         {
-            var booking = await _context.Bookings
-                .Include(b => b.Room)
-                .ThenInclude(r => r.RoomType)
-                .FirstOrDefaultAsync(b => b.Id == id);
+            var (statusCode, validationError, booking) =
+                await _validationService.ValidateUpdateBookingAsync(id, request);
+            if (validationError != null)
+            {
+                return StatusCode((int)statusCode!.Value, validationError);
+            }
 
             if (booking == null)
             {
-                return NotFound();
-            }
-
-            var dateError = _validationService.ValidateStayDates(request.CheckIn, request.CheckOut);
-            if (dateError != null)
-            {
-                return BadRequest(dateError);
-            }
-
-            var guestCountError = _validationService.ValidateGuestCount(
-                request.NumberOfGuests,
-                booking.Room.RoomType.Capacity);
-            if (guestCountError != null)
-            {
-                return BadRequest(guestCountError);
+                throw new InvalidOperationException("Booking validation succeeded without returning a booking.");
             }
 
             booking.CheckIn = request.CheckIn;
@@ -190,34 +192,48 @@ namespace PanzioProjekt2026.Data
         [HttpPost]
         public async Task<ActionResult<Booking>> PostBooking([FromBody] CreateBooking request)
         {
-            var (validationError, room) = await _validationService.ValidateCreateBookingAsync(request);
-            if (validationError != null)
+            await _context.Database.OpenConnectionAsync();
+            try
             {
-                return BadRequest(validationError);
+                var connection = (SqliteConnection)_context.Database.GetDbConnection();
+                await using var sqliteTransaction = connection.BeginTransaction(deferred: false);
+                await using var efTransaction = await _context.Database.UseTransactionAsync(sqliteTransaction);
+
+                var (statusCode, validationError, room) =
+                    await _validationService.ValidateCreateBookingAsync(request);
+                if (validationError != null)
+                {
+                    return StatusCode((int)statusCode!.Value, validationError);
+                }
+
+                if (room == null)
+                {
+                    throw new InvalidOperationException("Booking validation succeeded without returning a room.");
+                }
+
+                var booking = new Booking
+                {
+                    GuestId = request.GuestId,
+                    RoomId = room.Id,
+                    CheckIn = request.CheckIn,
+                    CheckOut = request.CheckOut,
+                    NumberOfGuests = request.NumberOfGuests,
+                    Status = BookingStatus.Pending,
+                    TotalPrice = (request.CheckOut.DayNumber - request.CheckIn.DayNumber)
+                        * room.RoomType.PricePerNight,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                _context.Bookings.Add(booking);
+                await _context.SaveChangesAsync();
+                await sqliteTransaction.CommitAsync();
+
+                return CreatedAtAction("GetBooking", new { id = booking.Id }, booking);
             }
-
-            if (room == null)
+            finally
             {
-                throw new InvalidOperationException("Booking validation succeeded without returning a room.");
+                await _context.Database.CloseConnectionAsync();
             }
-
-            var booking = new Booking
-            {
-                GuestId = request.GuestId,
-                RoomId = request.RoomId,
-                CheckIn = request.CheckIn,
-                CheckOut = request.CheckOut,
-                NumberOfGuests = request.NumberOfGuests,
-                Status = BookingStatus.Pending,
-                TotalPrice = (request.CheckOut.DayNumber - request.CheckIn.DayNumber)
-                    * room.RoomType.PricePerNight,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            _context.Bookings.Add(booking);
-            await _context.SaveChangesAsync();
-
-            return CreatedAtAction("GetBooking", new { id = booking.Id }, booking);
         }
 
         // PATCH: api/Booking/5/status
@@ -232,9 +248,11 @@ namespace PanzioProjekt2026.Data
                 return NotFound();
             }
 
-            if (!_validationService.IsValidStatus(request.Status))
+            var (statusCode, validationError) =
+                _validationService.ValidateStatusTransition(booking.Status, request.Status);
+            if (validationError != null)
             {
-                return BadRequest("Invalid booking status.");
+                return StatusCode((int)statusCode!.Value, validationError);
             }
 
             booking.Status = request.Status;
@@ -251,6 +269,12 @@ namespace PanzioProjekt2026.Data
             if (booking == null)
             {
                 return NotFound();
+            }
+
+            var validationError = _validationService.ValidateBookingDeletion(booking.Status);
+            if (validationError != null)
+            {
+                return UnprocessableEntity(validationError);
             }
 
             _context.Bookings.Remove(booking);
