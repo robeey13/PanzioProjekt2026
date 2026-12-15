@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PanzioProjekt2026.DTOs.Booking;
 using PanzioProjekt2026.Models;
+using PanzioProjekt2026.Services;
 
 namespace PanzioProjekt2026.Data
 {
@@ -15,17 +16,107 @@ namespace PanzioProjekt2026.Data
     public class BookingController : ControllerBase
     {
         private readonly PanzioDbContext _context;
+        private readonly IBookingValidationService _validationService;
+        private readonly IPaginationValidationService _paginationValidationService;
 
-        public BookingController(PanzioDbContext context)
+        public BookingController(
+            PanzioDbContext context,
+            IBookingValidationService validationService,
+            IPaginationValidationService paginationValidationService)
         {
             _context = context;
+            _validationService = validationService;
+            _paginationValidationService = paginationValidationService;
         }
 
         // GET: api/Booking
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Booking>>> GetBookings()
+        public async Task<ActionResult<PagedResponse>> GetBookings(
+            [FromQuery] BookingStatus? bookingStatus,
+            [FromQuery] int? guestId,
+            [FromQuery] DateOnly? dateFrom,
+            [FromQuery] DateOnly? dateTo,
+            [FromQuery] BookingSortBy? sortBy,
+            [FromQuery] bool descending = false,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 10)
         {
-            return await _context.Bookings.ToListAsync();
+            var dateRangeError = _validationService.ValidateDateRange(dateFrom, dateTo);
+            if (dateRangeError != null)
+            {
+                return BadRequest(dateRangeError);
+            }
+
+            var paginationError = _paginationValidationService.Validate(page, pageSize);
+            if (paginationError != null)
+            {
+                return BadRequest(paginationError);
+            }
+
+            var offset = ((long)page - 1) * pageSize;
+            var bookings = _context.Bookings.AsQueryable();
+
+            if (bookingStatus.HasValue)
+            {
+                bookings = bookings.Where(b => b.Status == bookingStatus.Value);
+            }
+
+            if (guestId.HasValue)
+            {
+                bookings = bookings.Where(b => b.GuestId == guestId.Value);
+            }
+
+            if (dateFrom.HasValue)
+            {
+                bookings = bookings.Where(b => b.CheckOut >= dateFrom.Value);
+            }
+
+            if (dateTo.HasValue)
+            {
+                bookings = bookings.Where(b => b.CheckIn <= dateTo.Value);
+            }
+
+            if (sortBy != null)
+            {
+                bookings = sortBy.Value switch
+                {
+                    BookingSortBy.Price => descending
+                        ? bookings.OrderByDescending(b => (double)b.TotalPrice).ThenBy(b => b.Id)
+                        : bookings.OrderBy(b => (double)b.TotalPrice).ThenBy(b => b.Id),
+                    BookingSortBy.CheckIn => descending
+                        ? bookings.OrderByDescending(b => b.CheckIn).ThenBy(b => b.Id)
+                        : bookings.OrderBy(b => b.CheckIn).ThenBy(b => b.Id),
+                    BookingSortBy.CheckOut => descending
+                        ? bookings.OrderByDescending(b => b.CheckOut).ThenBy(b => b.Id)
+                        : bookings.OrderBy(b => b.CheckOut).ThenBy(b => b.Id),
+                    BookingSortBy.CreatedAt => descending
+                        ? bookings.OrderByDescending(b => b.CreatedAt).ThenBy(b => b.Id)
+                        : bookings.OrderBy(b => b.CreatedAt).ThenBy(b => b.Id),
+                    _ => bookings.OrderBy(b => b.Id)
+                };
+            }
+            else
+            {
+                bookings = bookings.OrderBy(b => b.Id);
+            }
+
+            var totalCount = await bookings.CountAsync();
+            var items = await bookings
+                .Skip((int)offset)
+                .Take(pageSize)
+                .ToListAsync();
+            var maxPage = totalCount == 0
+                ? 0
+                : (int)((totalCount + (long)pageSize - 1) / pageSize);
+
+            return new PagedResponse
+            {
+                CurrentPage = page,
+                MaxPage = maxPage,
+                PageSize = pageSize,
+                TotalCount = totalCount,
+                Items = items
+            };
         }
 
         // GET: api/Booking/5
@@ -56,14 +147,18 @@ namespace PanzioProjekt2026.Data
                 return NotFound();
             }
 
-            if (request.CheckOut <= request.CheckIn)
+            var dateError = _validationService.ValidateStayDates(request.CheckIn, request.CheckOut);
+            if (dateError != null)
             {
-                return BadRequest("Check-out date must be after check-in date.");
+                return BadRequest(dateError);
             }
 
-            if (request.NumberOfGuests > booking.Room.RoomType.Capacity)
+            var guestCountError = _validationService.ValidateGuestCount(
+                request.NumberOfGuests,
+                booking.Room.RoomType.Capacity);
+            if (guestCountError != null)
             {
-                return BadRequest("The number of guests exceeds the room capacity.");
+                return BadRequest(guestCountError);
             }
 
             booking.CheckIn = request.CheckIn;
@@ -95,34 +190,15 @@ namespace PanzioProjekt2026.Data
         [HttpPost]
         public async Task<ActionResult<Booking>> PostBooking([FromBody] CreateBooking request)
         {
-            if (request.CheckOut <= request.CheckIn)
+            var (validationError, room) = await _validationService.ValidateCreateBookingAsync(request);
+            if (validationError != null)
             {
-                return BadRequest("Check-out date must be after check-in date.");
+                return BadRequest(validationError);
             }
-
-            var guestExists = await _context.Guests.AnyAsync(g => g.Id == request.GuestId);
-            if (!guestExists)
-            {
-                return BadRequest("Guest not found.");
-            }
-
-            var room = await _context.Rooms
-                .Include(r => r.RoomType)
-                .FirstOrDefaultAsync(r => r.Id == request.RoomId);
 
             if (room == null)
             {
-                return BadRequest("Room not found.");
-            }
-
-            if (!room.IsActive)
-            {
-                return BadRequest("Room is not active.");
-            }
-
-            if (request.NumberOfGuests > room.RoomType.Capacity)
-            {
-                return BadRequest("The number of guests exceeds the room capacity.");
+                throw new InvalidOperationException("Booking validation succeeded without returning a room.");
             }
 
             var booking = new Booking
@@ -156,7 +232,7 @@ namespace PanzioProjekt2026.Data
                 return NotFound();
             }
 
-            if (!Enum.IsDefined(request.Status))
+            if (!_validationService.IsValidStatus(request.Status))
             {
                 return BadRequest("Invalid booking status.");
             }
@@ -187,5 +263,14 @@ namespace PanzioProjekt2026.Data
         {
             return _context.Bookings.Any(e => e.Id == id);
         }
+
+        public enum BookingSortBy
+        {
+            Price,
+            CheckIn,
+            CheckOut,
+            CreatedAt
+        }
     }
+
 }
