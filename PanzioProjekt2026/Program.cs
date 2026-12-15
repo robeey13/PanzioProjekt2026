@@ -1,7 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using System.Text.Json.Serialization;
 using PanzioProjekt2026.Data;
-using PanzioProjekt2026.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,7 +17,10 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 });
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SchemaFilter<RoomCreateDtoExampleFilter>();
+});
 
 var app = builder.Build();
 
