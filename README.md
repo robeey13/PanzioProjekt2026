@@ -60,15 +60,6 @@ Kezdeti adatok:
 - 10 db foglalást 
 - 6 db értékelést
 
-### Statisztikák
-
-- `GET /api/Statistics/room-types/occupancy` – foglalások száma és foglaltsági százalék szobatípusonként, megadott időszakra
-- `GET /api/Statistics/revenue` – lezárt foglalások bevétele és függő foglalások összege, megadott időszakra
-- `GET /api/Statistics/room-ratings` – szobánkénti átlagos értékelés
-- `GET /api/Statistics/top-guests` – a legtöbb foglalással rendelkező vendégek listája
-
-A statisztikai végpontok a szükséges adatokat az adatbázisból kérdezik le és összesítik.
-
 ### Vendégek, foglalások és értékelések
 
 A vendégek, foglalások és értékelések végpontjait a projekt Swagger-felületén lehet megtekinteni. A pontos útvonalakat a végleges controllernevek és útvonalbeállítások alapján kell felsorolni.
