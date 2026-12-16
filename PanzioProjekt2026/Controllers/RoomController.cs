@@ -124,6 +124,94 @@ public class RoomController : ControllerBase
         return Ok(room);
     }
 
+    [HttpGet("available")]
+    public async Task<ActionResult<PagedResponse<RoomDTO>>> GetAvailableRooms(
+    DateOnly checkIn,
+    DateOnly checkOut,
+    int guests,
+    int page = 1,
+    int pageSize = 10,
+    string sortBy = "number",
+    bool descending = false)
+    {
+        var pageError = _paginationValidation.Validate(page, pageSize);
+
+        if (pageError is not null)
+            return BadRequest(pageError);
+
+        if (checkIn >= checkOut)
+            return BadRequest("A távozás dátumának az érkezés után kell lennie.");
+
+        if (guests < 1 || guests > 10)
+            return BadRequest("A vendégek száma 1 és 10 között legyen.");
+
+        var query = _context.Rooms
+            .AsNoTracking()
+            .Where(room =>
+                room.IsActive &&
+                room.RoomType.Capacity >= guests &&
+                !_context.Bookings.Any(booking =>
+                    booking.RoomId == room.Id &&
+                    booking.Status != BookingStatus.Cancelled &&
+                    booking.CheckIn < checkOut &&
+                    booking.CheckOut > checkIn));
+
+        var totalCount = await query.CountAsync();
+
+        sortBy = sortBy.ToLowerInvariant();
+
+        if (sortBy != "number" && sortBy != "floor" && sortBy != "capacity")
+            return BadRequest("A sortBy értéke number, floor vagy capacity lehet.");
+
+        IOrderedQueryable<Room> orderedRooms;
+
+        if (sortBy == "floor")
+        {
+            orderedRooms = descending
+                ? query.OrderByDescending(room => room.Floor).ThenBy(room => room.Id)
+                : query.OrderBy(room => room.Floor).ThenBy(room => room.Id);
+        }
+        else if (sortBy == "capacity")
+        {
+            orderedRooms = descending
+                ? query.OrderByDescending(room => room.RoomType.Capacity).ThenBy(room => room.Id)
+                : query.OrderBy(room => room.RoomType.Capacity).ThenBy(room => room.Id);
+        }
+        else
+        {
+            orderedRooms = descending
+                ? query.OrderByDescending(room => room.Number).ThenBy(room => room.Id)
+                : query.OrderBy(room => room.Number).ThenBy(room => room.Id);
+        }
+
+        var rooms = await orderedRooms
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(room => new RoomDTO
+            {
+                Id = room.Id,
+                Number = room.Number,
+                Floor = room.Floor,
+                RoomTypeId = room.RoomTypeId,
+                RoomTypeName = room.RoomType.Name,
+                Capacity = room.RoomType.Capacity,
+                PricePerNight = room.RoomType.PricePerNight,
+                IsActive = room.IsActive
+            })
+            .ToListAsync();
+
+        var maxPage = (int)Math.Ceiling(totalCount / (double)pageSize);
+
+        return Ok(new PagedResponse<RoomDTO>
+        {
+            CurrentPage = page,
+            MaxPage = maxPage,
+            PageSize = pageSize,
+            TotalCount = totalCount,
+            Items = rooms
+        });
+    }
+
     [HttpPost]
     public async Task<ActionResult<RoomDTO>> CreateRoom(RoomCreateDTO dto)
     {
