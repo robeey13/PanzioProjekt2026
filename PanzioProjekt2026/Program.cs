@@ -3,6 +3,11 @@ using Microsoft.EntityFrameworkCore;
 using PanzioProjekt2026.Data;
 using PanzioProjekt2026.Services;
 using PanzioProjekt2026.Swagger;
+using System.Globalization;
+
+
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 
 var builder = WebApplication.CreateBuilder(args);
 
