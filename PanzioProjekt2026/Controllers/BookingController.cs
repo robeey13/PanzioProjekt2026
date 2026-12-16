@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.Sqlite;
+using PanzioProjekt2026.DTOs;
 using PanzioProjekt2026.DTOs.Booking;
 using PanzioProjekt2026.Models;
 using PanzioProjekt2026.Services;
@@ -32,7 +33,7 @@ namespace PanzioProjekt2026.Data
 
         // GET: api/Booking
         [HttpGet]
-        public async Task<ActionResult<PagedResponse>> GetBookings(
+        public async Task<ActionResult<PagedResponse<BookingDto>>> GetBookings(
             [FromQuery] BookingStatus? bookingStatus,
             [FromQuery] int? guestId,
             [FromQuery] DateOnly? dateFrom,
@@ -119,19 +120,19 @@ namespace PanzioProjekt2026.Data
                 ? 0
                 : (int)((totalCount + (long)pageSize - 1) / pageSize);
 
-            return new PagedResponse
+            return new PagedResponse<BookingDto>
             {
                 CurrentPage = page,
                 MaxPage = maxPage,
                 PageSize = pageSize,
                 TotalCount = totalCount,
-                Items = items
+                Items = items.Select(ToBookingDto).ToList()
             };
         }
 
         // GET: api/Booking/5
         [HttpGet("{id}")]
-        public async Task<ActionResult<Booking>> GetBooking(int id)
+        public async Task<ActionResult<BookingDto>> GetBooking(int id)
         {
             var booking = await _context.Bookings
                 .Include(b => b.Guest)
@@ -144,7 +145,7 @@ namespace PanzioProjekt2026.Data
                 return NotFound();
             }
 
-            return booking;
+            return ToBookingDto(booking);
         }
 
         // PUT: api/Booking/5
@@ -190,7 +191,7 @@ namespace PanzioProjekt2026.Data
 
         // POST: api/Booking
         [HttpPost]
-        public async Task<ActionResult<Booking>> PostBooking([FromBody] CreateBooking request)
+        public async Task<ActionResult<BookingDto>> PostBooking([FromBody] CreateBooking request)
         {
             await _context.Database.OpenConnectionAsync();
             try
@@ -223,12 +224,14 @@ namespace PanzioProjekt2026.Data
                         * room.RoomType.PricePerNight,
                     CreatedAt = DateTime.UtcNow
                 };
+                booking.Guest = await _context.Guests.SingleAsync(g => g.Id == request.GuestId);
+                booking.Room = room;
 
                 _context.Bookings.Add(booking);
                 await _context.SaveChangesAsync();
                 await sqliteTransaction.CommitAsync();
 
-                return CreatedAtAction("GetBooking", new { id = booking.Id }, booking);
+                return CreatedAtAction("GetBooking", new { id = booking.Id }, ToBookingDto(booking));
             }
             finally
             {
@@ -286,6 +289,26 @@ namespace PanzioProjekt2026.Data
         private bool BookingExists(int id)
         {
             return _context.Bookings.Any(e => e.Id == id);
+        }
+
+        private static BookingDto ToBookingDto(Booking booking)
+        {
+            return new BookingDto
+            {
+                Id = booking.Id,
+                GuestId = booking.GuestId,
+                GuestName = booking.Guest.Name,
+                RoomId = booking.RoomId,
+                RoomNumber = booking.Room.Number,
+                RoomTypeId = booking.Room.RoomTypeId,
+                RoomTypeName = booking.Room.RoomType.Name,
+                CheckIn = booking.CheckIn,
+                CheckOut = booking.CheckOut,
+                NumberOfGuests = booking.NumberOfGuests,
+                Status = booking.Status,
+                TotalPrice = booking.TotalPrice,
+                CreatedAt = booking.CreatedAt
+            };
         }
 
         public enum BookingSortBy

@@ -1,4 +1,6 @@
-﻿namespace PanzioProjekt2026.Models
+﻿using System.Text.Json.Serialization;
+
+namespace PanzioProjekt2026.Models
 {
     public class Room
     {
@@ -20,6 +22,7 @@
         public bool IsActive { get; set; }
 
 
+        [JsonIgnore]
         public ICollection<Booking> Bookings { get; set; } = new List<Booking>();
     }
 }

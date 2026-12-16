@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace PanzioProjekt2026.Models
 {
@@ -8,6 +9,7 @@ namespace PanzioProjekt2026.Models
 
         public int BookingId { get; set; }
 
+        [JsonIgnore]
         public Booking Booking { get; set; } = null!;
 
         [Range(1, 5)]

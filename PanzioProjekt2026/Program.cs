@@ -16,6 +16,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<PanzioDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("PanzioDbKapcsolat")));
 builder.Services.AddScoped<IBookingValidationService, BookingValidationService>();
+builder.Services.AddScoped<IGuestValidationService, GuestValidationService>();
 builder.Services.AddScoped<IPaginationValidationService, PaginationValidationService>();
 
 builder.Services.AddControllers().AddJsonOptions(options =>

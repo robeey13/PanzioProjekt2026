@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace PanzioProjekt2026.Models
 {
@@ -16,6 +17,7 @@ namespace PanzioProjekt2026.Models
 
         public string? Description { get; set; }
 
+        [JsonIgnore]
         public ICollection<Room> Rooms { get; set; } = new List<Room>();
     }
 }
