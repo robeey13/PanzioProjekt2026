@@ -28,7 +28,10 @@ public class RoomController : ControllerBase
     int page = 1,
     int pageSize = 10,
     string sortBy = "number",
-    bool descending = false)
+    bool descending = false,
+    int? floor = null,
+    int? roomTypeId = null,
+    bool? isActive = null)
     {
         var error = _paginationValidation.Validate(page, pageSize);
 
@@ -36,6 +39,21 @@ public class RoomController : ControllerBase
             return BadRequest(error);
 
         var query = _context.Rooms.AsNoTracking();
+
+        if (floor.HasValue)
+            query = query.Where(room => room.Floor == floor.Value);
+
+        if (roomTypeId.HasValue)
+        {
+            if (roomTypeId.Value < 1)
+                return BadRequest("A szobatípus azonosítójának pozitív számnak kell lennie.");
+
+            query = query.Where(room => room.RoomTypeId == roomTypeId.Value);
+        }
+
+        if (isActive.HasValue)
+            query = query.Where(room => room.IsActive == isActive.Value);
+
         var totalCount = await query.CountAsync();
 
         sortBy = sortBy.ToLowerInvariant();
@@ -87,6 +105,9 @@ public class RoomController : ControllerBase
             .ToListAsync();
 
         var maxPage = (int)Math.Ceiling(totalCount / (double)pageSize);
+
+        if (totalCount == 0)
+            return Ok("Nem található megfelelő szoba / szobák.");
 
         return Ok(new PagedResponse<RoomDTO>
         {
