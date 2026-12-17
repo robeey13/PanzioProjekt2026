@@ -1,6 +1,628 @@
-@PanzioProjekt2026_HostAddress = http://localhost:5003
+@baseUrl = http://localhost:5003
+@runId = {{$uuid}}
+@email = api-test-{{runId}}@example.com
+@roomTypeName = ApiTest-{{runId}}
+@roomNumber = 987654
+@checkIn = 2030-01-10
+@checkOut = 2030-01-12
 
-GET {{PanzioProjekt2026_HostAddress}}/weatherforecast/
+### Booking list: filter, sort, and paginate
+GET {{baseUrl}}/api/Booking?bookingStatus=CheckedOut&guestId=1&sortBy=CreatedAt&descending=true&page=1&pageSize=5
 Accept: application/json
 
-###
+> {%
+client.test("Booking list returns a page", function () {
+	client.assert(response.status === 200, "Expected 200 OK");
+	client.assert(response.body.totalCount >= 0, "Expected totalCount in response");
+});
+%}
+
+### Booking list rejects invalid pagination
+GET {{baseUrl}}/api/Booking?page=0&pageSize=10
+Accept: application/json
+
+> {%
+client.test("Invalid booking pagination returns 400", function () {
+	client.assert(response.status === 400, "Expected 400 Bad Request");
+});
+%}
+
+### Guest list and pagination
+GET {{baseUrl}}/api/Guest?sortBy=Name&page=1&pageSize=5
+Accept: application/json
+
+> {%
+client.test("Guest list returns a page", function () {
+	client.assert(response.status === 200, "Expected 200 OK");
+	client.assert(response.body.totalCount >= 0, "Expected totalCount in response");
+});
+%}
+
+### Guest detail
+GET {{baseUrl}}/api/Guest/1
+Accept: application/json
+
+> {%
+client.test("Guest detail returns a DTO", function () {
+	client.assert(response.status === 200, "Expected 200 OK");
+	client.assert(response.body.id === 1, "Expected guest ID 1");
+});
+%}
+
+### Review list: guest/rating filters, sort, pagination
+GET {{baseUrl}}/api/Review?guestId=1&rating=5&sortBy=CreatedAt&descending=true&page=1&pageSize=5
+Accept: application/json
+
+> {%
+client.test("Review list returns a page", function () {
+	client.assert(response.status === 200, "Expected 200 OK");
+});
+%}
+
+### Review list rejects an invalid rating filter
+GET {{baseUrl}}/api/Review?rating=6
+Accept: application/json
+
+> {%
+client.test("Invalid review rating filter returns 400", function () {
+	client.assert(response.status === 400, "Expected 400 Bad Request");
+});
+%}
+
+### Room list: filters, sorting, and pagination
+GET {{baseUrl}}/api/Room?page=1&pageSize=5&sortBy=capacity&descending=true&isActive=true
+Accept: application/json
+
+> {%
+client.test("Room list returns a page", function () {
+	client.assert(response.status === 200, "Expected 200 OK");
+	client.assert(response.body.totalCount >= 0, "Expected totalCount in response");
+});
+%}
+
+### Search rooms available for a future stay
+GET {{baseUrl}}/api/Room/available?checkIn={{checkIn}}&checkOut={{checkOut}}&guests=2&page=1&pageSize=10&sortBy=number
+Accept: application/json
+
+> {%
+client.test("Available room search returns a page", function () {
+	client.assert(response.status === 200, "Expected 200 OK");
+});
+%}
+
+### Available room search rejects an invalid stay interval
+GET {{baseUrl}}/api/Room/available?checkIn=2030-01-12&checkOut=2030-01-10&guests=2
+Accept: application/json
+
+> {%
+client.test("Invalid availability dates return 400", function () {
+	client.assert(response.status === 400, "Expected 400 Bad Request");
+});
+%}
+
+### Room type list
+GET {{baseUrl}}/api/RoomTypes?page=1&pageSize=10
+Accept: application/json
+
+> {%
+client.test("Room type list succeeds", function () {
+	client.assert(response.status === 200, "Expected 200 OK");
+});
+%}
+
+### Room-type occupancy statistics
+GET {{baseUrl}}/api/Statistics/room-types/occupancy?dateFrom=2023-03-01&dateTo=2023-04-01
+Accept: application/json
+
+> {%
+client.test("Occupancy statistics succeed", function () {
+	client.assert(response.status === 200, "Expected 200 OK");
+});
+%}
+
+### Revenue statistics
+GET {{baseUrl}}/api/Statistics/revenue?dateFrom=2023-01-01&dateTo=2024-01-01
+Accept: application/json
+
+> {%
+client.test("Revenue statistics succeed", function () {
+	client.assert(response.status === 200, "Expected 200 OK");
+});
+%}
+
+### Per-room average ratings
+GET {{baseUrl}}/api/Statistics/room-ratings?page=1&pageSize=5&sortBy=rating
+Accept: application/json
+
+> {%
+client.test("Room rating statistics succeed", function () {
+	client.assert(response.status === 200, "Expected 200 OK");
+});
+%}
+
+### Most-booked guests
+GET {{baseUrl}}/api/Statistics/top-guests?page=1&pageSize=5
+Accept: application/json
+
+> {%
+client.test("Top guest statistics succeed", function () {
+	client.assert(response.status === 200, "Expected 200 OK");
+});
+%}
+
+### Create a uniquely named room type for the write tests
+POST {{baseUrl}}/api/RoomTypes
+Content-Type: application/json
+
+{
+  "name": "{{roomTypeName}}",
+  "capacity": 2,
+  "pricePerNight": 50000,
+  "description": "Created by the HTTP smoke tests"
+}
+
+> {%
+client.test("Room type is created", function () {
+	client.assert(response.status === 201, "Expected 201 Created");
+});
+client.global.set("testRoomTypeId", response.body.id);
+%}
+
+### Room type rejects capacity outside the allowed range
+POST {{baseUrl}}/api/RoomTypes
+Content-Type: application/json
+
+{
+  "name": "Invalid-{{runId}}",
+  "capacity": 0,
+  "pricePerNight": 50000,
+  "description": "Invalid test payload"
+}
+
+> {%
+client.test("Invalid room type returns 400", function () {
+	client.assert(response.status === 400, "Expected 400 Bad Request");
+});
+%}
+
+### Create an isolated room for booking tests
+POST {{baseUrl}}/api/Room
+Content-Type: application/json
+
+{
+  "number": {{roomNumber}},
+  "floor": 9,
+  "roomTypeId": {{testRoomTypeId}},
+  "isActive": true
+}
+
+> {%
+client.test("Room is created", function () {
+	client.assert(response.status === 201, "Expected 201 Created");
+});
+client.global.set("testRoomId", response.body.id);
+%}
+
+### Duplicate room number returns a conflict
+POST {{baseUrl}}/api/Room
+Content-Type: application/json
+
+{
+  "number": {{roomNumber}},
+  "floor": 9,
+  "roomTypeId": {{testRoomTypeId}},
+  "isActive": true
+}
+
+> {%
+client.test("Duplicate room number returns 409", function () {
+	client.assert(response.status === 409, "Expected 409 Conflict");
+});
+%}
+
+### Create a uniquely addressed guest for write tests
+POST {{baseUrl}}/api/Guest
+Content-Type: application/json
+
+{
+  "name": "HTTP Test Guest",
+  "email": "{{email}}",
+  "phone": "36301234567"
+}
+
+> {%
+client.test("Guest is created", function () {
+	client.assert(response.status === 201, "Expected 201 Created");
+});
+client.global.set("testGuestId", response.body.id);
+client.global.set("testGuestVersion", response.body.version);
+%}
+
+### Duplicate guest email returns a conflict
+POST {{baseUrl}}/api/Guest
+Content-Type: application/json
+
+{
+  "name": "Duplicate Guest",
+  "email": "{{email}}",
+  "phone": "36301234567"
+}
+
+> {%
+client.test("Duplicate guest email returns 409", function () {
+	client.assert(response.status === 409, "Expected 409 Conflict");
+});
+%}
+
+### Update guest with its current Version
+PUT {{baseUrl}}/api/Guest/{{testGuestId}}
+Content-Type: application/json
+
+{
+  "version": {{testGuestVersion}},
+  "name": "HTTP Test Guest Updated",
+  "email": "{{email}}",
+  "phone": "36301234567"
+}
+
+> {%
+client.test("Guest update succeeds", function () {
+	client.assert(response.status === 204, "Expected 204 No Content");
+});
+%}
+
+### Stale guest Version is rejected
+PUT {{baseUrl}}/api/Guest/{{testGuestId}}
+Content-Type: application/json
+
+{
+  "version": {{testGuestVersion}},
+  "name": "Stale Guest Update",
+  "email": "{{email}}",
+  "phone": "36301234567"
+}
+
+> {%
+client.test("Stale guest update returns 409", function () {
+	client.assert(response.status === 409, "Expected 409 Conflict");
+});
+%}
+
+### Create a booking for the isolated guest and room type
+POST {{baseUrl}}/api/Booking
+Content-Type: application/json
+
+{
+  "guestId": {{testGuestId}},
+  "roomTypeId": {{testRoomTypeId}},
+  "checkIn": "{{checkIn}}",
+  "checkOut": "{{checkOut}}",
+  "numberOfGuests": 2
+}
+
+> {%
+client.test("Booking is created", function () {
+	client.assert(response.status === 201, "Expected 201 Created");
+});
+client.global.set("testBookingId", response.body.id);
+client.global.set("testBookingVersion", response.body.version);
+%}
+
+### Same room and overlapping dates are rejected
+POST {{baseUrl}}/api/Booking
+Content-Type: application/json
+
+{
+  "guestId": {{testGuestId}},
+  "roomTypeId": {{testRoomTypeId}},
+  "checkIn": "{{checkIn}}",
+  "checkOut": "{{checkOut}}",
+  "numberOfGuests": 2
+}
+
+> {%
+client.test("Overlapping booking returns 409", function () {
+	client.assert(response.status === 409, "Expected 409 Conflict");
+});
+%}
+
+### Invalid booking dates are rejected
+POST {{baseUrl}}/api/Booking
+Content-Type: application/json
+
+{
+  "guestId": {{testGuestId}},
+  "roomTypeId": {{testRoomTypeId}},
+  "checkIn": "2030-01-12",
+  "checkOut": "2030-01-10",
+  "numberOfGuests": 2
+}
+
+> {%
+client.test("Invalid booking dates return 400", function () {
+	client.assert(response.status === 400, "Expected 400 Bad Request");
+});
+%}
+
+### Update booking with its current Version
+PUT {{baseUrl}}/api/Booking/{{testBookingId}}
+Content-Type: application/json
+
+{
+  "version": {{testBookingVersion}},
+  "checkIn": "{{checkIn}}",
+  "checkOut": "{{checkOut}}",
+  "numberOfGuests": 1
+}
+
+> {%
+client.test("Booking update succeeds", function () {
+	client.assert(response.status === 204, "Expected 204 No Content");
+});
+%}
+
+### Stale booking Version is rejected
+PUT {{baseUrl}}/api/Booking/{{testBookingId}}
+Content-Type: application/json
+
+{
+  "version": {{testBookingVersion}},
+  "checkIn": "{{checkIn}}",
+  "checkOut": "{{checkOut}}",
+  "numberOfGuests": 1
+}
+
+> {%
+client.test("Stale booking update returns 409", function () {
+	client.assert(response.status === 409, "Expected 409 Conflict");
+});
+%}
+
+### Reload booking to get the incremented Version
+GET {{baseUrl}}/api/Booking/{{testBookingId}}
+Accept: application/json
+
+> {%
+client.test("Updated booking can be reloaded", function () {
+    client.assert(response.status === 200, "Expected 200 OK");
+});
+client.global.set("currentBookingVersion", response.body.version);
+%}
+
+### Confirm booking using the incremented Version
+PATCH {{baseUrl}}/api/Booking/{{testBookingId}}/status
+Content-Type: application/json
+
+{
+  "status": "Confirmed",
+  "version": {{currentBookingVersion}}
+}
+
+> {%
+client.test("Pending booking can be confirmed", function () {
+	client.assert(response.status === 204, "Expected 204 No Content");
+});
+%}
+
+### Reload booking after confirmation to get the next Version
+GET {{baseUrl}}/api/Booking/{{testBookingId}}
+Accept: application/json
+
+> {%
+client.test("Confirmed booking can be reloaded", function () {
+    client.assert(response.status === 200, "Expected 200 OK");
+});
+client.global.set("currentBookingVersion", response.body.version);
+%}
+
+### Check-in before the stay is rejected
+PATCH {{baseUrl}}/api/Booking/{{testBookingId}}/status
+Content-Type: application/json
+
+{
+  "status": "CheckedIn",
+  "version": {{currentBookingVersion}}
+}
+
+> {%
+client.test("Early check-in returns 422", function () {
+	client.assert(response.status === 422, "Expected 422 Unprocessable Entity");
+});
+%}
+
+### Cancellation before check-in succeeds
+PATCH {{baseUrl}}/api/Booking/{{testBookingId}}/status
+Content-Type: application/json
+
+{
+  "status": "Cancelled",
+  "version": {{currentBookingVersion}}
+}
+
+> {%
+client.test("Booking can be cancelled before check-in", function () {
+	client.assert(response.status === 204, "Expected 204 No Content");
+});
+%}
+
+### Read an old pending booking for the cancellation-cutoff test
+GET {{baseUrl}}/api/Booking/10
+Accept: application/json
+
+> {%
+client.test("Seeded pending booking is available", function () {
+    client.assert(response.status === 200, "Expected 200 OK");
+});
+client.global.set("oldPendingBookingVersion", response.body.version);
+%}
+
+### Cancellation on or after check-in is rejected
+PATCH {{baseUrl}}/api/Booking/10/status
+Content-Type: application/json
+
+{
+  "status": "Cancelled",
+  "version": {{oldPendingBookingVersion}}
+}
+
+> {%
+client.test("Late cancellation returns 422", function () {
+    client.assert(response.status === 422, "Expected 422 Unprocessable Entity");
+});
+%}
+
+### Existing checked-out booking cannot be deleted
+DELETE {{baseUrl}}/api/Booking/1
+
+> {%
+client.test("Checked-out booking deletion is rejected", function () {
+	client.assert(response.status === 422, "Expected 422 Unprocessable Entity");
+});
+%}
+
+### Review creation for an already-reviewed booking conflicts
+POST {{baseUrl}}/api/Review
+Content-Type: application/json
+
+{
+  "bookingId": 1,
+  "rating": 5,
+  "comment": "Duplicate review test"
+}
+
+> {%
+client.test("Duplicate review returns 409", function () {
+	client.assert(response.status === 409, "Expected 409 Conflict");
+});
+%}
+
+### Review creation for a non-checked-out booking is rejected
+POST {{baseUrl}}/api/Review
+Content-Type: application/json
+
+{
+  "bookingId": 7,
+  "rating": 4,
+  "comment": "Booking is not checked out"
+}
+
+> {%
+client.test("Review for non-checked-out booking returns 422", function () {
+	client.assert(response.status === 422, "Expected 422 Unprocessable Entity");
+});
+%}
+
+### Create a review for eligible checked-out booking 9
+POST {{baseUrl}}/api/Review
+Content-Type: application/json
+
+{
+  "bookingId": 9,
+  "rating": 5,
+  "comment": "Created by the HTTP smoke tests {{runId}}"
+}
+
+> {%
+client.test("Review is created", function () {
+    client.assert(response.status === 201, "Expected 201 Created");
+});
+client.global.set("testReviewId", response.body.id);
+client.global.set("testReviewVersion", response.body.version);
+%}
+
+### Read the newly created review
+GET {{baseUrl}}/api/Review/{{testReviewId}}
+Accept: application/json
+
+> {%
+client.test("Review detail returns a DTO and Version", function () {
+	client.assert(response.status === 200, "Expected 200 OK");
+	client.assert(response.body.version >= 1, "Expected Version in response");
+});
+%}
+
+### Update the new review
+PUT {{baseUrl}}/api/Review/{{testReviewId}}
+Content-Type: application/json
+
+{
+  "version": {{testReviewVersion}},
+  "rating": 5,
+  "comment": "Updated by the HTTP smoke tests {{runId}}"
+}
+
+> {%
+client.test("Review update succeeds", function () {
+    client.assert(response.status === 204, "Expected 204 No Content");
+});
+%}
+
+### A stale review Version is rejected
+PUT {{baseUrl}}/api/Review/{{testReviewId}}
+Content-Type: application/json
+
+{
+  "version": {{testReviewVersion}},
+  "rating": 4,
+  "comment": "This stale update must not be applied"
+}
+
+> {%
+client.test("Stale review update returns 409", function () {
+	client.assert(response.status === 409, "Expected 409 Conflict");
+});
+%}
+
+### Delete the review created for the smoke test
+DELETE {{baseUrl}}/api/Review/{{testReviewId}}
+
+> {%
+client.test("Test review can be deleted", function () {
+    client.assert(response.status === 204, "Expected 204 No Content");
+});
+%}
+
+### Deleting a missing review returns 404
+DELETE {{baseUrl}}/api/Review/999999
+
+> {%
+client.test("Missing review deletion returns 404", function () {
+	client.assert(response.status === 404, "Expected 404 Not Found");
+});
+%}
+
+### Delete the test booking after cancelling it
+DELETE {{baseUrl}}/api/Booking/{{testBookingId}}
+
+> {%
+client.test("Cancelled test booking can be deleted", function () {
+	client.assert(response.status === 204, "Expected 204 No Content");
+});
+%}
+
+### Delete the test room after deleting its booking
+DELETE {{baseUrl}}/api/Room/{{testRoomId}}
+
+> {%
+client.test("Unused test room can be deleted", function () {
+	client.assert(response.status === 200, "Expected 200 OK");
+});
+%}
+
+### Delete the test guest after deleting its booking
+DELETE {{baseUrl}}/api/Guest/{{testGuestId}}
+
+> {%
+client.test("Guest without bookings can be deleted", function () {
+	client.assert(response.status === 204, "Expected 204 No Content");
+});
+%}
+
+### Delete the test room type after deleting its room
+DELETE {{baseUrl}}/api/RoomTypes/{{testRoomTypeId}}
+
+> {%
+client.test("Room type without rooms can be deleted", function () {
+	client.assert(response.status === 204, "Expected 204 No Content");
+});
+%}

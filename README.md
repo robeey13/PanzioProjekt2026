@@ -2,7 +2,7 @@
 
 ## A program célja
 
-A program egy panzió szállásfoglalási rendszerének REST API-ja. Lehetővé teszi a szobatípusok és szobák kezelését, a szabad szobák keresését, valamint különböző statisztikák lekérdezését. A vendégek, foglalások és értékelések kezelését a projekt másik része valósítja meg.
+A program egy panzió szállásfoglalási rendszerének REST API-ja. Lehetővé teszi a szobatípusok, szobák, vendégek, foglalások és értékelések kezelését, a szabad szobák keresését, valamint különböző statisztikák lekérdezését.
 
 ## Felhasznált technológiák
 
@@ -60,9 +60,18 @@ Kezdeti adatok:
 - 10 db foglalást 
 - 6 db értékelést
 
-### Vendégek, foglalások és értékelések
+### Végpontok rövid áttekintése
 
-A vendégek, foglalások és értékelések végpontjait a projekt Swagger-felületén lehet megtekinteni. A pontos útvonalakat a végleges controllernevek és útvonalbeállítások alapján kell felsorolni.
+- `api/RoomTypes`: szobatípusok listázása, lekérdezése, létrehozása, módosítása és törlése.
+- `api/Room`: szobák listázása szűréssel, rendezéssel és lapozással; szabad szobák keresése az `available` útvonalon; CRUD-műveletek.
+- `api/Guest`: vendégek listázása, lekérdezése, létrehozása, módosítása és törlése.
+- `api/Booking`: foglalások szűrt, rendezett és lapozott listája; CRUD-műveletek; állapotváltás a `/{id}/status` útvonalon.
+- `api/Review`: értékelések szűrt, rendezett és lapozott listája; lekérdezés, létrehozás, módosítás és törlés.
+- `api/Statistics`: szobatípusonkénti foglaltság, időszakos bevétel, szobánkénti átlagos értékelés és legtöbbet foglaló vendégek.
+
+A részletes paraméterek és DTO-k a Swagger felületén (`/swagger`) tekinthetők meg.
+
+A Booking, Guest és Review módosító kérései `Version` mezőt igényelnek. A kliens a GET-válaszban kapott aktuális verziót küldje vissza; elavult verzió esetén az API `409 Conflict` választ ad.
 
 ## Fontosabb üzleti szabályok
 
@@ -73,6 +82,8 @@ A vendégek, foglalások és értékelések végpontjait a projekt Swagger-felü
 - Ugyanarra a szobára azonos időszakban nem lehet két nem lemondott foglalás.
 - A lemondott foglalás nem akadályozza a szoba elérhetőségét.
 - A foglalás ára az éjszakák száma és az éjszakánkénti ár alapján számítódik.
+- A foglalás állapota csak engedélyezett sorrendben változhat; kijelentkezni csak bejelentkezés után lehet.
+- Foglalást lemondani csak az érkezési nap előtt lehet.
 - Értékelés csak lezárult foglaláshoz adható, és egy foglaláshoz legfeljebb egy értékelés tartozhat.
 
 ## Törlési viselkedés
@@ -81,4 +92,11 @@ A kapcsolódó rekordok törlését a rendszer megakadályozza, hogy a foglalás
 
 ## Tesztelés
 
-Az API végpontjai a Swagger felületén tesztelhetők. A Swaggerben a sikeres és hibás kérések is kipróbálhatók. A végpontok által fogadott paraméterek és adatformátumok az egyes műveleteknél láthatók.
+A `PanzioProjekt2026/PanzioProjekt2026.http` fájl reprodukálható sikeres és hibás kéréseket tartalmaz. A teszteléshez:
+
+1. Frissítse az adatbázist a migrációkkal, majd indítsa el az alkalmazást a fenti lépések szerint.
+2. Nyissa meg a `.http` fájlt Riderben vagy más, HTTP Clientet támogató JetBrains IDE-ben.
+3. Ellenőrizze, hogy a fájl elején lévő `baseUrl` megegyezik az alkalmazás címével (alapértelmezésben `http://localhost:5003`).
+4. Futtassa a kéréseket sorban, vagy használja a fájl melletti „Run All Requests” műveletet. A tesztek ellenőrzik a válaszok HTTP-státuszkódját is.
+
+A fájl létrehoz, majd a végén töröl tesztadatokat. Ha futtatás közben megszakad, a részben létrehozott tesztadatokat szükség esetén kézzel törölje. A Swagger (`/swagger`) szintén használható az egyes végpontok kézi kipróbálására.

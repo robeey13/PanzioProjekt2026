@@ -203,6 +203,11 @@ public class BookingValidationService(PanzioDbContext context) : IBookingValidat
         }
 
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        if (status == BookingStatus.Cancelled && today >= booking.CheckIn)
+        {
+            return (HttpStatusCode.UnprocessableEntity, "A booking can only be cancelled before its check-in date.");
+        }
+
         if (status == BookingStatus.CheckedIn && (today < booking.CheckIn || today >= booking.CheckOut))
         {
             return (HttpStatusCode.UnprocessableEntity, "A booking can only be checked in during its stay dates.");
