@@ -18,6 +18,7 @@ builder.Services.AddDbContext<PanzioDbContext>(options =>
 builder.Services.AddScoped<IBookingValidationService, BookingValidationService>();
 builder.Services.AddScoped<IGuestValidationService, GuestValidationService>();
 builder.Services.AddScoped<IPaginationValidationService, PaginationValidationService>();
+builder.Services.AddScoped<IReviewValidationService, ReviewValidationService>();
 
 builder.Services.AddControllers().AddJsonOptions(options =>
 {

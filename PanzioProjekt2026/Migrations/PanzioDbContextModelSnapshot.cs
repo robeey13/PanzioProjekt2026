@@ -77,7 +77,7 @@ namespace PanzioProjekt2026.Migrations
                             GuestId = 2,
                             NumberOfGuests = 4,
                             RoomId = 5,
-                            Status = 2,
+                            Status = 3,
                             TotalPrice = 150000m
                         },
                         new
@@ -89,7 +89,7 @@ namespace PanzioProjekt2026.Migrations
                             GuestId = 3,
                             NumberOfGuests = 2,
                             RoomId = 3,
-                            Status = 1,
+                            Status = 3,
                             TotalPrice = 120000m
                         },
                         new
@@ -101,7 +101,7 @@ namespace PanzioProjekt2026.Migrations
                             GuestId = 4,
                             NumberOfGuests = 2,
                             RoomId = 7,
-                            Status = 0,
+                            Status = 3,
                             TotalPrice = 200000m
                         },
                         new
@@ -113,7 +113,7 @@ namespace PanzioProjekt2026.Migrations
                             GuestId = 5,
                             NumberOfGuests = 2,
                             RoomId = 8,
-                            Status = 4,
+                            Status = 3,
                             TotalPrice = 250000m
                         },
                         new
@@ -125,7 +125,7 @@ namespace PanzioProjekt2026.Migrations
                             GuestId = 1,
                             NumberOfGuests = 2,
                             RoomId = 2,
-                            Status = 0,
+                            Status = 3,
                             TotalPrice = 300000m
                         },
                         new
@@ -173,8 +173,20 @@ namespace PanzioProjekt2026.Migrations
                             GuestId = 5,
                             NumberOfGuests = 2,
                             RoomId = 1,
-                            Status = 4,
+                            Status = 0,
                             TotalPrice = 500000m
+                        },
+                        new
+                        {
+                            Id = 11,
+                            CheckIn = new DateOnly(2024, 1, 1),
+                            CheckOut = new DateOnly(2024, 1, 5),
+                            CreatedAt = new DateTime(2023, 10, 15, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            GuestId = 5,
+                            NumberOfGuests = 2,
+                            RoomId = 3,
+                            Status = 4,
+                            TotalPrice = 180000m
                         });
                 });
 

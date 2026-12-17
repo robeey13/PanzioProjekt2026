@@ -91,7 +91,7 @@ namespace PanzioProjekt2026.Data
                         CheckIn = new DateOnly(2023, 4, 1),
                         CheckOut = new DateOnly(2023, 4, 5),
                         NumberOfGuests = 4,
-                        Status = BookingStatus.CheckedIn,
+                        Status = BookingStatus.CheckedOut,
                         TotalPrice = 150000m,
                         CreatedAt = new DateTime(2023, 1, 2)
                     },
@@ -103,7 +103,7 @@ namespace PanzioProjekt2026.Data
                         CheckIn = new DateOnly(2023, 5, 1),
                         CheckOut = new DateOnly(2023, 5, 5),
                         NumberOfGuests = 2,
-                        Status = BookingStatus.Confirmed,
+                        Status = BookingStatus.CheckedOut,
                         TotalPrice = 120000m,
                         CreatedAt = new DateTime(2023, 2, 10)
                     },
@@ -115,7 +115,7 @@ namespace PanzioProjekt2026.Data
                         CheckIn = new DateOnly(2023, 6, 1),
                         CheckOut = new DateOnly(2023, 6, 5),
                         NumberOfGuests = 2,
-                        Status = BookingStatus.Pending,
+                        Status = BookingStatus.CheckedOut,
                         TotalPrice = 200000m,
                         CreatedAt = new DateTime(2023, 3, 15)
                     },
@@ -127,7 +127,7 @@ namespace PanzioProjekt2026.Data
                         CheckIn = new DateOnly(2023, 7, 1),
                         CheckOut = new DateOnly(2023, 7, 5),
                         NumberOfGuests = 2,
-                        Status = BookingStatus.Cancelled,
+                        Status = BookingStatus.CheckedOut,
                         TotalPrice = 250000m,
                         CreatedAt = new DateTime(2023, 4, 20)
                     },
@@ -139,7 +139,7 @@ namespace PanzioProjekt2026.Data
                         CheckIn = new DateOnly(2023, 8, 1),
                         CheckOut = new DateOnly(2023, 8, 5),
                         NumberOfGuests = 2,
-                        Status = BookingStatus.Pending,
+                        Status = BookingStatus.CheckedOut,
                         TotalPrice = 300000m,
                         CreatedAt = new DateTime(2023, 5, 25)
                     },
@@ -187,9 +187,21 @@ namespace PanzioProjekt2026.Data
                         CheckIn = new DateOnly(2023, 12, 1),
                         CheckOut = new DateOnly(2023, 12, 5),
                         NumberOfGuests = 2,
-                        Status = BookingStatus.Cancelled,
+                        Status = BookingStatus.Pending,
                         TotalPrice = 500000m,
                         CreatedAt = new DateTime(2023, 9, 15)
+                    },
+                    new
+                    {
+                        Id = 11,
+                        GuestId = 5,
+                        RoomId = 3,
+                        CheckIn = new DateOnly(2024, 1, 1),
+                        CheckOut = new DateOnly(2024, 1, 5),
+                        NumberOfGuests = 2,
+                        Status = BookingStatus.Cancelled,
+                        TotalPrice = 180000m,
+                        CreatedAt = new DateTime(2023, 10, 15)
                     }
                 );
 
