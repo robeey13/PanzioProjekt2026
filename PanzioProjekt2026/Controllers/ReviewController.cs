@@ -23,9 +23,51 @@ namespace PanzioProjekt2026.Controllers
 
         // GET: api/Review
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Review>>> GetReviews()
+        public async Task<ActionResult<IEnumerable<Review>>> GetReviews(
+            [FromQuery] int? guestId,
+            [FromQuery] int? rating,
+            [FromQuery] ReviewSortBy? sortBy,
+            [FromQuery] bool descending = false)
         {
-            return await _context.Reviews.ToListAsync();
+            if (guestId.HasValue && guestId.Value <= 0)
+            {
+                return BadRequest("guestId must be a positive integer.");
+            }
+
+            if (rating.HasValue && rating.Value is < 1 or > 5)
+            {
+                return BadRequest("rating must be between 1 and 5.");
+            }
+
+            if (sortBy.HasValue && !Enum.IsDefined(sortBy.Value))
+            {
+                return BadRequest("Invalid sortBy value. Use Rating or CreatedAt.");
+            }
+
+            var reviews = _context.Reviews.AsQueryable();
+
+            if (guestId.HasValue)
+            {
+                reviews = reviews.Where(review => review.Booking.GuestId == guestId.Value);
+            }
+
+            if (rating.HasValue)
+            {
+                reviews = reviews.Where(review => review.Rating == rating.Value);
+            }
+
+            reviews = sortBy switch
+            {
+                ReviewSortBy.Rating => descending
+                    ? reviews.OrderByDescending(review => review.Rating).ThenBy(review => review.Id)
+                    : reviews.OrderBy(review => review.Rating).ThenBy(review => review.Id),
+                ReviewSortBy.CreatedAt => descending
+                    ? reviews.OrderByDescending(review => review.CreatedAt).ThenBy(review => review.Id)
+                    : reviews.OrderBy(review => review.CreatedAt).ThenBy(review => review.Id),
+                _ => reviews.OrderBy(review => review.Id)
+            };
+
+            return await reviews.ToListAsync();
         }
 
         // GET: api/Review/5
@@ -104,5 +146,11 @@ namespace PanzioProjekt2026.Controllers
         {
             return _context.Reviews.Any(e => e.Id == id);
         }
+    }
+
+    public enum ReviewSortBy
+    {
+        Rating,
+        CreatedAt
     }
 }
