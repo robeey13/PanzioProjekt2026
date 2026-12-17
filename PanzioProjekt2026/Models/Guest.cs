@@ -7,6 +7,9 @@ namespace PanzioProjekt2026.Models
     {
         public int Id { get; set; }
 
+        [ConcurrencyCheck]
+        public int Version { get; set; } = 1;
+
         [Required, MaxLength(100)]
         public string Name { get; set; } = string.Empty;
 

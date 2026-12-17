@@ -125,6 +125,8 @@ namespace PanzioProjekt2026.Controllers
 
             review.Rating = request.Rating;
             review.Comment = request.Comment;
+            _context.Entry(review).Property(r => r.Version).OriginalValue = request.Version;
+            review.Version = request.Version + 1;
 
             try
             {
@@ -137,7 +139,7 @@ namespace PanzioProjekt2026.Controllers
                     return NotFound();
                 }
 
-                throw;
+                return Conflict("This review was changed by another request. Reload it and retry.");
             }
 
             return NoContent();
@@ -163,7 +165,15 @@ namespace PanzioProjekt2026.Controllers
             };
 
             _context.Reviews.Add(review);
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                return Conflict("A review already exists for this booking.");
+            }
+
 
             return CreatedAtAction("GetReview", new { id = review.Id }, ToReviewDto(review));
         }
@@ -200,6 +210,7 @@ namespace PanzioProjekt2026.Controllers
             return new ReviewDto
             {
                 Id = review.Id,
+                Version = review.Version,
                 BookingId = review.BookingId,
                 Rating = review.Rating,
                 Comment = review.Comment,

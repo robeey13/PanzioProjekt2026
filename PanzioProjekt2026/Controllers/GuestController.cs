@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.Sqlite;
 using PanzioProjekt2026.Data;
 using PanzioProjekt2026.DTOs;
 using PanzioProjekt2026.DTOs.Guests;
@@ -56,17 +57,17 @@ namespace PanzioProjekt2026.Controllers
                 guests = sortBy switch
                 {
                     GuestSortBy.Name => descending
-                        ? guests.OrderByDescending(g => g.Name)
-                        : guests.OrderBy(g => g.Name),
+                        ? guests.OrderByDescending(g => g.Name).ThenBy(g => g.Id)
+                        : guests.OrderBy(g => g.Name).ThenBy(g => g.Id),
                     GuestSortBy.RegisteredAt => descending
-                        ? guests.OrderByDescending(g => g.RegisteredAt)
-                        : guests.OrderBy(g => g.RegisteredAt),
-                    _ => guests
+                        ? guests.OrderByDescending(g => g.RegisteredAt).ThenBy(g => g.Id)
+                        : guests.OrderBy(g => g.RegisteredAt).ThenBy(g => g.Id),
+                    _ => guests.OrderBy(g => g.Id)
                 };
             }
             else
             {
-                guests = guests.OrderBy(g => g.Name);
+                guests = guests.OrderBy(g => g.Name).ThenBy(g => g.Id);
             }
             var totalCount = await guests.CountAsync();
             var items = await guests
@@ -75,6 +76,7 @@ namespace PanzioProjekt2026.Controllers
                 .Select(g => new GuestDto
                 {
                     Id = g.Id,
+                    Version = g.Version,
                     Name = g.Name,
                     Email = g.Email,
                     Phone = g.Phone,
@@ -97,7 +99,7 @@ namespace PanzioProjekt2026.Controllers
 
         // GET: api/Guest/5
         [HttpGet("{id}")]
-        public async Task<ActionResult<Guest>> GetGuest(int id)
+        public async Task<ActionResult<GuestDto>> GetGuest(int id)
         {
             var guest = await _context.Guests.FindAsync(id);
 
@@ -106,7 +108,15 @@ namespace PanzioProjekt2026.Controllers
                 return NotFound();
             }
 
-            return guest;
+            return new GuestDto
+            {
+                Id = guest.Id,
+                Version = guest.Version,
+                Name = guest.Name,
+                Email = guest.Email,
+                Phone = guest.Phone,
+                RegisteredAt = guest.RegisteredAt
+            };
         }
 
         // PUT: api/Guest/5
@@ -129,6 +139,8 @@ namespace PanzioProjekt2026.Controllers
             guest.Name = request.Name;
             guest.Email = request.Email;
             guest.Phone = request.Phone;
+            _context.Entry(guest).Property(g => g.Version).OriginalValue = request.Version;
+            guest.Version = request.Version + 1;
 
             try
             {
@@ -140,10 +152,12 @@ namespace PanzioProjekt2026.Controllers
                 {
                     return NotFound();
                 }
-                else
-                {
-                    throw;
-                }
+
+                return Conflict("This guest was changed by another request. Reload it and retry.");
+            }
+            catch (DbUpdateException exception) when (IsGuestEmailUniqueViolation(exception))
+            {
+                return Conflict("A guest with this email address already exists.");
             }
 
             return NoContent();
@@ -169,11 +183,19 @@ namespace PanzioProjekt2026.Controllers
             };
 
             _context.Guests.Add(guest);
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException exception) when (IsGuestEmailUniqueViolation(exception))
+            {
+                return Conflict("A guest with this email address already exists.");
+            }
 
             var guestDto = new GuestDto
             {
                 Id = guest.Id,
+                Version = guest.Version,
                 Name = guest.Name,
                 Email = guest.Email,
                 Phone = guest.Phone,
@@ -209,6 +231,14 @@ namespace PanzioProjekt2026.Controllers
         {
             return _context.Guests.Any(e => e.Id == id);
         }
+
+        private static bool IsGuestEmailUniqueViolation(DbUpdateException exception)
+        {
+            return exception.InnerException is SqliteException sqliteException
+                && sqliteException.SqliteExtendedErrorCode == 2067
+                && sqliteException.Message.Contains("Guests.Email", StringComparison.OrdinalIgnoreCase);
+        }
+
         public enum GuestSortBy
         {
             Name,

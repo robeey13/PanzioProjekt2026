@@ -47,6 +47,10 @@ namespace PanzioProjekt2026.Migrations
                     b.Property<decimal>("TotalPrice")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("GuestId");
@@ -66,7 +70,8 @@ namespace PanzioProjekt2026.Migrations
                             NumberOfGuests = 2,
                             RoomId = 1,
                             Status = 3,
-                            TotalPrice = 100000m
+                            TotalPrice = 100000m,
+                            Version = 1
                         },
                         new
                         {
@@ -78,7 +83,8 @@ namespace PanzioProjekt2026.Migrations
                             NumberOfGuests = 4,
                             RoomId = 5,
                             Status = 3,
-                            TotalPrice = 150000m
+                            TotalPrice = 150000m,
+                            Version = 1
                         },
                         new
                         {
@@ -90,7 +96,8 @@ namespace PanzioProjekt2026.Migrations
                             NumberOfGuests = 2,
                             RoomId = 3,
                             Status = 3,
-                            TotalPrice = 120000m
+                            TotalPrice = 120000m,
+                            Version = 1
                         },
                         new
                         {
@@ -102,7 +109,8 @@ namespace PanzioProjekt2026.Migrations
                             NumberOfGuests = 2,
                             RoomId = 7,
                             Status = 3,
-                            TotalPrice = 200000m
+                            TotalPrice = 200000m,
+                            Version = 1
                         },
                         new
                         {
@@ -114,7 +122,8 @@ namespace PanzioProjekt2026.Migrations
                             NumberOfGuests = 2,
                             RoomId = 8,
                             Status = 3,
-                            TotalPrice = 250000m
+                            TotalPrice = 250000m,
+                            Version = 1
                         },
                         new
                         {
@@ -126,7 +135,8 @@ namespace PanzioProjekt2026.Migrations
                             NumberOfGuests = 2,
                             RoomId = 2,
                             Status = 3,
-                            TotalPrice = 300000m
+                            TotalPrice = 300000m,
+                            Version = 1
                         },
                         new
                         {
@@ -138,7 +148,8 @@ namespace PanzioProjekt2026.Migrations
                             NumberOfGuests = 2,
                             RoomId = 4,
                             Status = 1,
-                            TotalPrice = 350000m
+                            TotalPrice = 350000m,
+                            Version = 1
                         },
                         new
                         {
@@ -150,7 +161,8 @@ namespace PanzioProjekt2026.Migrations
                             NumberOfGuests = 2,
                             RoomId = 6,
                             Status = 2,
-                            TotalPrice = 400000m
+                            TotalPrice = 400000m,
+                            Version = 1
                         },
                         new
                         {
@@ -162,7 +174,8 @@ namespace PanzioProjekt2026.Migrations
                             NumberOfGuests = 2,
                             RoomId = 8,
                             Status = 3,
-                            TotalPrice = 450000m
+                            TotalPrice = 450000m,
+                            Version = 1
                         },
                         new
                         {
@@ -174,7 +187,8 @@ namespace PanzioProjekt2026.Migrations
                             NumberOfGuests = 2,
                             RoomId = 1,
                             Status = 0,
-                            TotalPrice = 500000m
+                            TotalPrice = 500000m,
+                            Version = 1
                         },
                         new
                         {
@@ -186,7 +200,8 @@ namespace PanzioProjekt2026.Migrations
                             NumberOfGuests = 2,
                             RoomId = 3,
                             Status = 4,
-                            TotalPrice = 180000m
+                            TotalPrice = 180000m,
+                            Version = 1
                         });
                 });
 
@@ -198,7 +213,8 @@ namespace PanzioProjekt2026.Migrations
 
                     b.Property<string>("Email")
                         .IsRequired()
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -211,7 +227,14 @@ namespace PanzioProjekt2026.Migrations
                     b.Property<DateTime>("RegisteredAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("Email")
+                        .IsUnique();
 
                     b.ToTable("Guests");
 
@@ -222,7 +245,8 @@ namespace PanzioProjekt2026.Migrations
                             Email = "kiss.janos@example.com",
                             Name = "Kiss János",
                             Phone = "36302222222",
-                            RegisteredAt = new DateTime(2023, 2, 15, 0, 0, 0, 0, DateTimeKind.Unspecified)
+                            RegisteredAt = new DateTime(2023, 2, 15, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Version = 1
                         },
                         new
                         {
@@ -230,7 +254,8 @@ namespace PanzioProjekt2026.Migrations
                             Email = "nagy.anna@example.com",
                             Name = "Nagy Anna",
                             Phone = "36303333333",
-                            RegisteredAt = new DateTime(2023, 2, 20, 0, 0, 0, 0, DateTimeKind.Unspecified)
+                            RegisteredAt = new DateTime(2023, 2, 20, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Version = 1
                         },
                         new
                         {
@@ -238,7 +263,8 @@ namespace PanzioProjekt2026.Migrations
                             Email = "toth.peter@example.com",
                             Name = "Tóth Péter",
                             Phone = "36304444444",
-                            RegisteredAt = new DateTime(2023, 2, 14, 0, 0, 0, 0, DateTimeKind.Unspecified)
+                            RegisteredAt = new DateTime(2023, 2, 14, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Version = 1
                         },
                         new
                         {
@@ -246,7 +272,8 @@ namespace PanzioProjekt2026.Migrations
                             Email = "szabo.eva@example.com",
                             Name = "Szabó Éva",
                             Phone = "36305555555",
-                            RegisteredAt = new DateTime(2023, 2, 7, 0, 0, 0, 0, DateTimeKind.Unspecified)
+                            RegisteredAt = new DateTime(2023, 2, 7, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Version = 1
                         },
                         new
                         {
@@ -254,7 +281,8 @@ namespace PanzioProjekt2026.Migrations
                             Email = "farkas.laszlo@example.com",
                             Name = "Farkas László",
                             Phone = "36306666666",
-                            RegisteredAt = new DateTime(2023, 2, 21, 0, 0, 0, 0, DateTimeKind.Unspecified)
+                            RegisteredAt = new DateTime(2023, 2, 21, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Version = 1
                         });
                 });
 
@@ -276,6 +304,10 @@ namespace PanzioProjekt2026.Migrations
                     b.Property<int>("Rating")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BookingId")
@@ -290,7 +322,8 @@ namespace PanzioProjekt2026.Migrations
                             BookingId = 1,
                             Comment = "Nagyon jó szállás!",
                             CreatedAt = new DateTime(2023, 3, 6, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Rating = 5
+                            Rating = 5,
+                            Version = 1
                         },
                         new
                         {
@@ -298,7 +331,8 @@ namespace PanzioProjekt2026.Migrations
                             BookingId = 2,
                             Comment = "Kényelmes ágy és tiszta fürdőszoba.",
                             CreatedAt = new DateTime(2023, 3, 16, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Rating = 4
+                            Rating = 4,
+                            Version = 1
                         },
                         new
                         {
@@ -306,7 +340,8 @@ namespace PanzioProjekt2026.Migrations
                             BookingId = 3,
                             Comment = "Csodálatos kilátás az erkélyről!",
                             CreatedAt = new DateTime(2023, 4, 8, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Rating = 5
+                            Rating = 5,
+                            Version = 1
                         },
                         new
                         {
@@ -314,7 +349,8 @@ namespace PanzioProjekt2026.Migrations
                             BookingId = 4,
                             Comment = "A szoba kicsit zajos volt.",
                             CreatedAt = new DateTime(2023, 4, 21, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Rating = 3
+                            Rating = 3,
+                            Version = 1
                         },
                         new
                         {
@@ -322,7 +358,8 @@ namespace PanzioProjekt2026.Migrations
                             BookingId = 5,
                             Comment = "Jó ár-érték arány.",
                             CreatedAt = new DateTime(2023, 5, 11, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Rating = 4
+                            Rating = 4,
+                            Version = 1
                         },
                         new
                         {
@@ -330,7 +367,8 @@ namespace PanzioProjekt2026.Migrations
                             BookingId = 6,
                             Comment = "Nagyon kényelmes ágy és tiszta szoba.",
                             CreatedAt = new DateTime(2023, 5, 21, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Rating = 5
+                            Rating = 5,
+                            Version = 1
                         });
                 });
 

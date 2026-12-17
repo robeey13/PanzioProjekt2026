@@ -13,8 +13,8 @@ public interface IBookingValidationService
     string? ValidateGuestCount(int numberOfGuests, int capacity);
     string? ValidateBookingDeletion(BookingStatus status);
     (HttpStatusCode? StatusCode, string? Error) ValidateStatusTransition(
-        BookingStatus currentStatus,
-        BookingStatus newStatus);
+        Booking booking,
+        BookingStatus? newStatus);
     Task<(HttpStatusCode? StatusCode, string? Error, Room? Room)> ValidateCreateBookingAsync(CreateBooking request);
     Task<(HttpStatusCode? StatusCode, string? Error, Booking? Booking)> ValidateUpdateBookingAsync(
         int bookingId,
@@ -174,27 +174,46 @@ public class BookingValidationService(PanzioDbContext context) : IBookingValidat
     }
 
     public (HttpStatusCode? StatusCode, string? Error) ValidateStatusTransition(
-        BookingStatus currentStatus,
-        BookingStatus newStatus)
+        Booking booking,
+        BookingStatus? newStatus)
     {
-        if (!Enum.IsDefined(newStatus))
+        if (!newStatus.HasValue)
+        {
+            return (HttpStatusCode.BadRequest, "Status is required.");
+        }
+
+        if (!Enum.IsDefined(newStatus.Value))
         {
             return (HttpStatusCode.BadRequest, "Invalid booking status.");
         }
 
-        var transitionAllowed = currentStatus switch
+        var status = newStatus.Value;
+        var transitionAllowed = booking.Status switch
         {
-            BookingStatus.Pending => newStatus is BookingStatus.Confirmed or BookingStatus.Cancelled,
-            BookingStatus.Confirmed => newStatus is BookingStatus.CheckedIn or BookingStatus.Cancelled,
-            BookingStatus.CheckedIn => newStatus == BookingStatus.CheckedOut,
-            BookingStatus.CheckedOut or BookingStatus.Cancelled => false,
+            BookingStatus.Pending => status is BookingStatus.Confirmed or BookingStatus.Cancelled,
+            BookingStatus.Confirmed => status is BookingStatus.CheckedIn or BookingStatus.Cancelled,
+            BookingStatus.CheckedIn => status == BookingStatus.CheckedOut,
             _ => false
         };
 
-        return transitionAllowed
-            ? (null, null)
-            : (HttpStatusCode.UnprocessableEntity,
-                $"A booking cannot transition from '{currentStatus}' to '{newStatus}'.");
+        if (!transitionAllowed)
+        {
+            return (HttpStatusCode.UnprocessableEntity,
+                $"A booking cannot transition from '{booking.Status}' to '{status}'.");
+        }
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        if (status == BookingStatus.CheckedIn && (today < booking.CheckIn || today >= booking.CheckOut))
+        {
+            return (HttpStatusCode.UnprocessableEntity, "A booking can only be checked in during its stay dates.");
+        }
+
+        if (status == BookingStatus.CheckedOut && today < booking.CheckOut)
+        {
+            return (HttpStatusCode.UnprocessableEntity, "A booking cannot be checked out before its check-out date.");
+        }
+
+        return (null, null);
     }
 
     #endregion

@@ -6,6 +6,7 @@ namespace PanzioProjekt2026.DTOs;
 public class ReviewDto
 {
     public int Id { get; set; }
+    public int Version { get; set; }
 
     public int BookingId { get; set; }
     

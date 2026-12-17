@@ -7,6 +7,9 @@ namespace PanzioProjekt2026.Models
     {
         public int Id { get; set; }
 
+        [ConcurrencyCheck]
+        public int Version { get; set; } = 1;
+
         public int GuestId { get; set; }
 
         public Guest Guest { get; set; } = null!;

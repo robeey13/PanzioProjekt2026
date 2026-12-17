@@ -35,6 +35,7 @@ namespace PanzioProjekt2026.Data
             modelBuilder.Entity<Guest>().HasData(
                     new {
                         Id = 1,
+                        Version = 1,
                         Name = "Kiss János",
                         Email = "kiss.janos@example.com",
                         Phone = "36302222222",
@@ -42,6 +43,7 @@ namespace PanzioProjekt2026.Data
                     },
                     new {
                         Id = 2,
+                        Version = 1,
                         Name = "Nagy Anna",
                         Email = "nagy.anna@example.com",
                         Phone = "36303333333",
@@ -50,6 +52,7 @@ namespace PanzioProjekt2026.Data
                     new
                     {
                         Id = 3,
+                        Version = 1,
                         Name = "Tóth Péter",
                         Email = "toth.peter@example.com",
                         Phone = "36304444444",
@@ -58,6 +61,7 @@ namespace PanzioProjekt2026.Data
                     new
                     {
                         Id = 4,
+                        Version = 1,
                         Name = "Szabó Éva",
                         Email = "szabo.eva@example.com",
                         Phone = "36305555555",
@@ -66,6 +70,7 @@ namespace PanzioProjekt2026.Data
                     new
                     {
                         Id = 5,
+                        Version = 1,
                         Name = "Farkas László",
                         Email = "farkas.laszlo@example.com",
                         Phone = "36306666666",
@@ -74,7 +79,8 @@ namespace PanzioProjekt2026.Data
                 );
 
             modelBuilder.Entity<Booking>().HasData(
-                    new { Id = 1, 
+                    new { Id = 1,
+                        Version = 1,
                         GuestId = 1, 
                         RoomId = 1, 
                         CheckIn = new DateOnly(2023, 3, 1), 
@@ -86,6 +92,7 @@ namespace PanzioProjekt2026.Data
                     new
                     {
                         Id = 2,
+                        Version = 1,
                         GuestId = 2,
                         RoomId = 5,
                         CheckIn = new DateOnly(2023, 4, 1),
@@ -98,6 +105,7 @@ namespace PanzioProjekt2026.Data
                     new
                     {
                         Id = 3,
+                        Version = 1,
                         GuestId = 3,
                         RoomId = 3,
                         CheckIn = new DateOnly(2023, 5, 1),
@@ -110,6 +118,7 @@ namespace PanzioProjekt2026.Data
                     new
                     {
                         Id = 4,
+                        Version = 1,
                         GuestId = 4,
                         RoomId = 7,
                         CheckIn = new DateOnly(2023, 6, 1),
@@ -122,6 +131,7 @@ namespace PanzioProjekt2026.Data
                     new
                     {
                         Id = 5,
+                        Version = 1,
                         GuestId = 5,
                         RoomId = 8,
                         CheckIn = new DateOnly(2023, 7, 1),
@@ -134,6 +144,7 @@ namespace PanzioProjekt2026.Data
                     new
                     {
                         Id = 6,
+                        Version = 1,
                         GuestId = 1,
                         RoomId = 2,
                         CheckIn = new DateOnly(2023, 8, 1),
@@ -146,6 +157,7 @@ namespace PanzioProjekt2026.Data
                     new
                     {
                         Id = 7,
+                        Version = 1,
                         GuestId = 2,
                         RoomId = 4,
                         CheckIn = new DateOnly(2023, 9, 1),
@@ -158,6 +170,7 @@ namespace PanzioProjekt2026.Data
                     new
                     {
                         Id = 8,
+                        Version = 1,
                         GuestId = 3,
                         RoomId = 6,
                         CheckIn = new DateOnly(2023, 10, 1),
@@ -170,6 +183,7 @@ namespace PanzioProjekt2026.Data
                     new
                     {
                         Id = 9,
+                        Version = 1,
                         GuestId = 4,
                         RoomId = 8,
                         CheckIn = new DateOnly(2023, 11, 1),
@@ -182,6 +196,7 @@ namespace PanzioProjekt2026.Data
                     new
                     {
                         Id = 10,
+                        Version = 1,
                         GuestId = 5,
                         RoomId = 1,
                         CheckIn = new DateOnly(2023, 12, 1),
@@ -194,6 +209,7 @@ namespace PanzioProjekt2026.Data
                     new
                     {
                         Id = 11,
+                        Version = 1,
                         GuestId = 5,
                         RoomId = 3,
                         CheckIn = new DateOnly(2024, 1, 1),
@@ -206,13 +222,21 @@ namespace PanzioProjekt2026.Data
                 );
 
             modelBuilder.Entity<Review>().HasData(
-                    new { Id = 1, BookingId = 1, Rating = 5, Comment = "Nagyon jó szállás!", CreatedAt = new DateTime(2023, 3, 6) },
-                    new { Id = 2, BookingId = 2, Rating = 4, Comment = "Kényelmes ágy és tiszta fürdőszoba.", CreatedAt = new DateTime(2023, 3, 16) },
-                    new { Id = 3, BookingId = 3, Rating = 5, Comment = "Csodálatos kilátás az erkélyről!", CreatedAt = new DateTime(2023, 4, 8) },
-                    new { Id = 4, BookingId = 4, Rating = 3, Comment = "A szoba kicsit zajos volt.", CreatedAt = new DateTime(2023, 4, 21) },
-                    new { Id = 5, BookingId = 5, Rating = 4, Comment = "Jó ár-érték arány.", CreatedAt = new DateTime(2023, 5, 11) },
-                    new { Id = 6, BookingId = 6, Rating = 5, Comment = "Nagyon kényelmes ágy és tiszta szoba.", CreatedAt = new DateTime(2023, 5, 21) }
+                    new { Id = 1, Version = 1, BookingId = 1, Rating = 5, Comment = "Nagyon jó szállás!", CreatedAt = new DateTime(2023, 3, 6) },
+                    new { Id = 2, Version = 1, BookingId = 2, Rating = 4, Comment = "Kényelmes ágy és tiszta fürdőszoba.", CreatedAt = new DateTime(2023, 3, 16) },
+                    new { Id = 3, Version = 1, BookingId = 3, Rating = 5, Comment = "Csodálatos kilátás az erkélyről!", CreatedAt = new DateTime(2023, 4, 8) },
+                    new { Id = 4, Version = 1, BookingId = 4, Rating = 3, Comment = "A szoba kicsit zajos volt.", CreatedAt = new DateTime(2023, 4, 21) },
+                    new { Id = 5, Version = 1, BookingId = 5, Rating = 4, Comment = "Jó ár-érték arány.", CreatedAt = new DateTime(2023, 5, 11) },
+                    new { Id = 6, Version = 1, BookingId = 6, Rating = 5, Comment = "Nagyon kényelmes ágy és tiszta szoba.", CreatedAt = new DateTime(2023, 5, 21) }
                 );
+
+            modelBuilder.Entity<Guest>()
+                .Property(guest => guest.Email)
+                .UseCollation("NOCASE");
+
+            modelBuilder.Entity<Guest>()
+                .HasIndex(guest => guest.Email)
+                .IsUnique();
 
 
         }

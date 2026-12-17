@@ -5,6 +5,7 @@ namespace PanzioProjekt2026.DTOs.Booking;
 public class BookingDto
 {
     public int Id { get; set; }
+    public int Version { get; set; }
     public int GuestId { get; set; }
     public string GuestName { get; set; } = string.Empty;
     public int RoomId { get; set; }

@@ -152,41 +152,54 @@ namespace PanzioProjekt2026.Data
         [HttpPut("{id}")]
         public async Task<IActionResult> PutBooking(int id, UpdateBooking request)
         {
-            var (statusCode, validationError, booking) =
-                await _validationService.ValidateUpdateBookingAsync(id, request);
-            if (validationError != null)
-            {
-                return StatusCode((int)statusCode!.Value, validationError);
-            }
-
-            if (booking == null)
-            {
-                throw new InvalidOperationException("Booking validation succeeded without returning a booking.");
-            }
-
-            booking.CheckIn = request.CheckIn;
-            booking.CheckOut = request.CheckOut;
-            booking.NumberOfGuests = request.NumberOfGuests;
-            booking.TotalPrice = (request.CheckOut.DayNumber - request.CheckIn.DayNumber)
-                * booking.Room.RoomType.PricePerNight;
-
+            await _context.Database.OpenConnectionAsync();
             try
             {
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!BookingExists(id))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
+                var connection = (SqliteConnection)_context.Database.GetDbConnection();
+                await using var sqliteTransaction = connection.BeginTransaction(deferred: false);
+                await using var efTransaction = await _context.Database.UseTransactionAsync(sqliteTransaction);
 
-            return NoContent();
+                var (statusCode, validationError, booking) =
+                    await _validationService.ValidateUpdateBookingAsync(id, request);
+                if (validationError != null)
+                {
+                    return StatusCode((int)statusCode!.Value, validationError);
+                }
+
+                if (booking == null)
+                {
+                    throw new InvalidOperationException("Booking validation succeeded without returning a booking.");
+                }
+
+                booking.CheckIn = request.CheckIn;
+                booking.CheckOut = request.CheckOut;
+                booking.NumberOfGuests = request.NumberOfGuests;
+                _context.Entry(booking).Property(b => b.Version).OriginalValue = request.Version;
+                booking.Version = request.Version + 1;
+                booking.TotalPrice = (request.CheckOut.DayNumber - request.CheckIn.DayNumber)
+                    * booking.Room.RoomType.PricePerNight;
+
+                try
+                {
+                    await _context.SaveChangesAsync();
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    if (!BookingExists(id))
+                    {
+                        return NotFound();
+                    }
+
+                    return Conflict("This booking was changed by another request. Reload it and retry.");
+                }
+
+                await sqliteTransaction.CommitAsync();
+                return NoContent();
+            }
+            finally
+            {
+                await _context.Database.CloseConnectionAsync();
+            }
         }
 
         // POST: api/Booking
@@ -251,15 +264,35 @@ namespace PanzioProjekt2026.Data
                 return NotFound();
             }
 
+            if (!request.Status.HasValue)
+            {
+                return BadRequest("Status is required.");
+            }
+
+            _context.Entry(booking).Property(b => b.Version).OriginalValue = request.Version;
+
             var (statusCode, validationError) =
-                _validationService.ValidateStatusTransition(booking.Status, request.Status);
+                _validationService.ValidateStatusTransition(booking, request.Status);
             if (validationError != null)
             {
                 return StatusCode((int)statusCode!.Value, validationError);
             }
 
-            booking.Status = request.Status;
-            await _context.SaveChangesAsync();
+            booking.Status = request.Status.Value;
+            booking.Version = request.Version + 1;
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                if (!BookingExists(id))
+                {
+                    return NotFound();
+                }
+
+                return Conflict("This booking was changed by another request. Reload it and retry.");
+            }
 
             return NoContent();
         }
@@ -296,6 +329,7 @@ namespace PanzioProjekt2026.Data
             return new BookingDto
             {
                 Id = booking.Id,
+                Version = booking.Version,
                 GuestId = booking.GuestId,
                 GuestName = booking.Guest.Name,
                 RoomId = booking.RoomId,

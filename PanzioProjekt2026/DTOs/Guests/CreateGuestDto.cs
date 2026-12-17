@@ -10,6 +10,7 @@ public class CreateGuestDto
     [Required, EmailAddress]
     public string Email { get; set; } = string.Empty;
 
+    [MaxLength(30)]
     public string? Phone { get; set; }
     
 }
