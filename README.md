@@ -60,6 +60,8 @@ Kezdeti adatok:
 - 10 db foglalást 
 - 6 db értékelést
 
+## Végpontok
+
 Az összes API-végpont az `/api` útvonal alatt érhető el.
  
 | Művelet | Sikeres válasz |
